@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.1] - 2026-12-23
+
+Maintenance release. No functional changes.
+
 ## [0.5.0] - 2026-10-19
 
 ### Changed

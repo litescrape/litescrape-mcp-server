@@ -1,6 +1,6 @@
 {
 	"name": "litescrape-mcp-server",
-	"version": "0.5.0",
+	"version": "0.5.1",
 	"description": "MCP server for the Litescrape API: Google Search, Bing, DuckDuckGo and Google Maps free without an API key, plus every other Litescrape endpoint (AI answers, maps and reviews, app stores, retailers, real estate, jobs, social media, web pages) with one. Stdio or Streamable HTTP.",
 	"license": "MIT",
 	"homepage": "https://litescrape.com",
