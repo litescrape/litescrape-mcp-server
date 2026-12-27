@@ -4,7 +4,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // The tools served without an API key; every other tool is reached through find_tools.
-const ALWAYS_ON = ['google_search', 'bing_search', 'duckduckgo_search', 'google_maps'];
+const ALWAYS_ON = [
+	'google_search',
+	'bing_search',
+	'duckduckgo_search',
+	'google_maps',
+	'web_scrape',
+];
 const FIELDS = ['name', 'title', 'description', 'method', 'path', 'keyless', 'input_schema'];
 
 async function load(source) {

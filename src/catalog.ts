@@ -25,7 +25,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Page Token',
 					description:
-						'Opaque token from pagination.next_page_token. Send it alone to fetch the next page with the original search parameters.\n\nPrefer page_token to repeating the same search with start=10, start=20, or another offset. Send the token as soon as possible and no later than 5 minutes after receiving it. Available for ordinary Google Search, including fast mode; not available for tbm verticals. search_metadata.continuation is followed for a direct request. If Google omits a required link or the deadline expires, the request fails without billing.',
+						'Send pagination.next_page_token as page_token to repeat the original search on the next page. Include format=markdown for Markdown output.\n\nPrefer page_token to repeating the same search with start=10, start=20, or another offset. Send the token no later than 5 minutes after receiving it. Available for ordinary Google Search, including fast mode; not available for tbm verticals. If the next page cannot be fetched before the deadline, the request fails without billing.',
 				},
 				q: {
 					anyOf: [
@@ -40,14 +40,29 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Q',
 					description:
-						'Google Search query, up to 2,048 characters.\n\nRequired unless ludocid, kgmid, or page_token is supplied.',
+						'Google Search query.\n\nRequired unless ludocid, kgmid, or page_token is supplied.',
 				},
 				fast_mode: {
 					default: false,
 					title: 'Fast Mode',
 					type: 'boolean',
 					description:
-						'Return organic results only, skipping AI Overview and all other result groups.\n\nKeeps search metadata and parameters. Omits cross-module position_absolute.',
+						'Return only organic results for a standard search. Tabs such as News and Videos keep their own result types. Fast mode skips AI Overview.\n\nFor standard searches, JSON results keep search metadata and parameters and omit position_absolute and thumbnails.',
+				},
+				format: {
+					default: 'json',
+					enum: ['json', 'markdown'],
+					title: 'Format',
+					type: 'string',
+					description:
+						'Set format=markdown for compact results in the markdown field. Both standard and fast searches return structured JSON by default.\n\nPass just the markdown text to your model. It includes ranked titles, snippets and available destination links, without images or search metadata. When a destination link is unavailable, the result keeps the source name if available. Set resolve_all_links=true to request link resolution.',
+				},
+				resolve_all_links: {
+					default: false,
+					description:
+						'Resolve Google /goto links to their destinations; responses can take much longer.',
+					title: 'Resolve All Links',
+					type: 'boolean',
 				},
 				location: {
 					anyOf: [
@@ -62,7 +77,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Location',
 					description:
-						'Human-readable city-level location encoded to UULE by Litescrape.\n\nConflicts with uule and lat/lon.',
+						'City-level location to search from, such as Austin, Texas.\n\nConflicts with uule and lat/lon.',
 				},
 				uule: {
 					anyOf: [
@@ -92,7 +107,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Lat',
 					description:
-						'Latitude from -90 through 90.\n\nRequires lon and conflicts with location and uule.',
+						'Latitude of the search origin.\n\nRequires lon and conflicts with location and uule.',
 				},
 				lon: {
 					anyOf: [
@@ -108,7 +123,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Lon',
 					description:
-						'Longitude from -180 through 180.\n\nRequires lat and conflicts with location and uule.',
+						'Longitude of the search origin.\n\nRequires lat and conflicts with location and uule.',
 				},
 				radius: {
 					anyOf: [
@@ -243,7 +258,8 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Gl',
-					description: 'Lowercase two-letter country localization code.',
+					description:
+						'Lowercase two-letter country code for localization.\n\nDefaults to us on google.com when gl, cr, location, uule, and lat/lon are all omitted.',
 				},
 				hl: {
 					default: 'en',
@@ -362,7 +378,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Peek Pws',
-					description: 'Google personalization peek flag, forwarded unchanged.',
+					description: 'Google personalization peek flag.',
 				},
 				tbm: {
 					anyOf: [
@@ -377,7 +393,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Tbm',
 					description:
-						'Google vertical: lcl, vid, nws, shop, or pts. For image searches, use /api/google/images.',
+						'Google vertical: lcl, vid, nws, shop, or pts; use /api/google/images for image search.',
 				},
 				start: {
 					default: 0,
@@ -400,14 +416,24 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Num',
-					description: 'Best-effort first-page result count, 1 to 10.',
+					description:
+						'Number of organic results requested per page, up to 10. Google may return fewer.',
+				},
+				pages: {
+					default: 1,
+					description:
+						'Read up to three consecutive pages of organic results in one request. For multiple pages, start at zero with a query and leave fast mode, verticals, page tokens and HTML output off. Results keep their original ranks across pages. Other search features come from the first page.',
+					maximum: 3,
+					minimum: 1,
+					title: 'Pages',
+					type: 'integer',
 				},
 				device: {
 					default: 'desktop',
 					enum: ['desktop', 'tablet', 'mobile'],
 					title: 'Device',
 					type: 'string',
-					description: 'Request device profile and radius bound.',
+					description: 'Device type whose results are returned.',
 				},
 				oq: {
 					anyOf: [
@@ -625,7 +651,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					title: 'Q',
 					type: 'string',
 					description:
-						'Bing search query after trimming.\n\nAccepted length: 1 through 2,048 characters. Control characters are rejected. Bing query syntax such as quoted phrases and exclusions remains available.',
+						'Bing search query.\n\nBing query syntax such as quoted phrases and exclusions is supported.',
 				},
 				engine: {
 					const: 'bing',
@@ -645,8 +671,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Location',
-					description:
-						'Named city-level origin used to localize the Bing request.\n\nMaximum length: 256 characters. Control characters are rejected.',
+					description: 'Named city-level location to search from.',
 				},
 				lat: {
 					anyOf: [
@@ -688,7 +713,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Mkt',
 					description:
-						'Case-insensitive Bing language-country market token.\n\nFormat: two-letter language and country, such as en-US. Cannot be combined with cc.',
+						'Bing language-country market, such as en-US.\n\nCannot be combined with cc.',
 				},
 				cc: {
 					anyOf: [
@@ -701,22 +726,21 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Cc',
-					description:
-						'Case-insensitive two-letter country of origin.\n\nFormat: US or GB. Cannot be combined with mkt.',
+					description: 'Two-letter country code, such as US.\n\nCannot be combined with mkt.',
 				},
 				first: {
 					default: 1,
 					title: 'First',
 					type: 'integer',
 					description:
-						'One-based native offset for organic results.\n\nRange: 1 through 9,007,199,254,740,991. Prefer litescrape_pagination.next when it is returned.',
+						'One-based offset of the first organic result.\n\nPrefer litescrape_pagination.next when it is returned.',
 				},
 				safeSearch: {
 					default: 'moderate',
 					enum: ['off', 'moderate', 'strict'],
 					title: 'Safesearch',
 					type: 'string',
-					description: 'Bing adult-content policy; values are case-insensitive.',
+					description: 'Bing adult-content filter.',
 				},
 				filters: {
 					anyOf: [
@@ -729,15 +753,14 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Filters',
-					description:
-						'Native Bing display or date filter expression.\n\nMaximum length: 8,192 characters. Control characters are rejected.',
+					description: 'Bing display or date filter expression.',
 				},
 				device: {
 					default: 'desktop',
 					enum: ['desktop', 'tablet', 'mobile'],
 					title: 'Device',
 					type: 'string',
-					description: 'Selects desktop, tablet, or mobile result behavior.',
+					description: 'Device type whose results are returned.',
 				},
 			},
 			required: ['q'],
@@ -758,7 +781,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 				q: {
 					title: 'Q',
 					type: 'string',
-					description: 'Required search text, up to 500 characters.',
+					description: 'Search text.',
 				},
 				kl: {
 					anyOf: [
@@ -797,20 +820,19 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: true,
 					title: 'Search Assist',
 					type: 'boolean',
-					description: 'Enable DuckDuckGo query assistance; mutually exclusive with m.',
+					description: 'Enable DuckDuckGo query assistance.\n\nCannot be combined with m.',
 				},
 				start: {
 					default: 0,
 					title: 'Start',
 					type: 'integer',
-					description: 'Result offset from 0 through 10,000.',
+					description: 'Result offset.',
 				},
 				m: {
 					default: 50,
 					title: 'M',
 					type: 'integer',
-					description:
-						'Requested result count from 1 through 50; mutually exclusive with search_assist.',
+					description: 'Number of results requested.\n\nCannot be combined with search_assist.',
 				},
 			},
 			required: ['q'],
@@ -840,7 +862,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Q',
 					description:
-						'The business, category, address, or natural-language query to search. Required when type is search.\n\nExamples: coffee shops in Austin, dentist near Denver',
+						'The business, category, address, or natural-language query to search.\n\nRequired when type is search. Examples: coffee shops in Austin, dentist near Denver',
 				},
 				ll: {
 					anyOf: [
@@ -868,7 +890,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Location',
 					description:
-						'A named geographic location resolved by the API. Cannot be combined with ll or lat/lon.\n\nRequires z or m.',
+						'Named geographic location to search around.\n\nCannot be combined with ll or lat/lon. Requires z or m.',
 				},
 				lat: {
 					anyOf: [
@@ -884,8 +906,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Lat',
-					description:
-						'Latitude for a coordinate-based viewport. Must be supplied with lon and either z or m.',
+					description: 'Latitude of the search viewport.\n\nRequires lon and either z or m.',
 				},
 				lon: {
 					anyOf: [
@@ -901,8 +922,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					],
 					default: null,
 					title: 'Lon',
-					description:
-						'Longitude for a coordinate-based viewport. Must be supplied with lat and either z or m.',
+					description: 'Longitude of the search viewport.\n\nRequires lat and either z or m.',
 				},
 				z: {
 					anyOf: [
@@ -919,7 +939,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Z',
 					description:
-						'Google Maps zoom level for location or lat/lon geography.\n\nAccepted range: 3 through 30. Cannot be combined with m.',
+						'Google Maps zoom level for location or lat/lon geography.\n\nCannot be combined with m.',
 				},
 				m: {
 					anyOf: [
@@ -936,7 +956,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'M',
 					description:
-						'Search radius in meters for location or lat/lon geography.\n\nAccepted range: 1 through 15,028,132. Cannot be combined with z.',
+						'Search radius in meters for location or lat/lon geography.\n\nCannot be combined with z.',
 				},
 				nearby: {
 					anyOf: [
@@ -964,7 +984,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Data',
 					description:
-						'A Google Maps protobuf parameter sequence for search filters or an exact place.\n\nMaximum length: 8,192 characters. Exact-place data requires type=place.',
+						'Google Maps data parameter sequence for search filters or an exact place.\n\nExact-place data requires type=place.',
 				},
 				place_id: {
 					anyOf: [
@@ -978,7 +998,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Place Id',
 					description:
-						'A Google place identifier used to resolve one exact place or request live foot traffic.\n\nCannot be combined with data_cid or exact-place data on the primary Maps endpoint. It is the only required parameter on /api/google/maps/popular-times. Every response is fetched live; places without published data return popular_times: null.',
+						'Google Place ID of one exact place.\n\nCannot be combined with data_cid or exact-place data.',
 				},
 				data_cid: {
 					anyOf: [
@@ -1010,7 +1030,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Type',
 					description:
-						'Chooses a result search or an exact place response. Required for query and filter searches.\n\nUse place when sending an exact-place data sequence.',
+						'Return a list of search results or one exact place.\n\nRequired for query and filter searches. Use place when sending an exact-place data sequence.',
 				},
 				hl: {
 					anyOf: [
@@ -1052,7 +1072,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Google Domain',
 					description:
-						'Validated Google domain used for the request.\n\nExamples: google.com, google.co.uk, google.ca',
+						'Google domain the request is made on.\n\nExamples: google.com, google.co.uk, google.ca',
 				},
 				start: {
 					anyOf: [
@@ -1069,7 +1089,7 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Start',
 					description:
-						'Native Maps result offset: 0, 20, 40, and so on. Each request returns up to 20 places and each successful request costs one credit.\n\nUse pagination.next when it is present instead of constructing the next request manually.',
+						'Maps result offset in steps of 20.\n\nEach request returns up to 20 places and costs one credit. Use pagination.next when it is present instead of constructing the next request manually.',
 				},
 				min_price: {
 					anyOf: [
@@ -1166,11 +1186,809 @@ export const ALWAYS_ON: CatalogTool[] = [
 					default: null,
 					title: 'Open At Hour',
 					description:
-						'Filters for places open at a specific hour using 24-hour time.\n\nAccepted range: 0 through 23. Requires open_on_day.',
+						'Filters for places open at a specific hour using 24-hour time.\n\nRequires open_on_day.',
 				},
 			},
 			title: 'Request',
 			type: 'object',
+		},
+	},
+	{
+		name: 'web_scrape',
+		title: 'Scrape',
+		description: 'Get a web page as Markdown, HTML or plain text.',
+		method: 'GET',
+		path: '/api/web/scrape',
+		keyless: true,
+		input_schema: {
+			additionalProperties: false,
+			properties: {
+				url: {
+					description:
+						'Public http:// or https:// URL to capture, on port 80 or 443 and without credentials.',
+					examples: ['https://example.com'],
+					maxLength: 8192,
+					minLength: 1,
+					title: 'Url',
+					type: 'string',
+				},
+				remove_overlay: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Remove modal and cookie-banner overlays from the page.',
+					title: 'Remove Overlay',
+				},
+				detach_invisibles: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Drop display:none elements from the page.',
+					title: 'Detach Invisibles',
+				},
+				wait_for_selector: {
+					anyOf: [
+						{
+							maxLength: 2048,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							items: {
+								maxLength: 2048,
+								minLength: 1,
+								type: 'string',
+							},
+							maxItems: 16,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'CSS selector to wait for after the page loads; POST also accepts a list.',
+					examples: ['main'],
+					title: 'Wait For Selector',
+				},
+				set_cookies: {
+					anyOf: [
+						{
+							items: {
+								maxLength: 4096,
+								minLength: 3,
+								type: 'string',
+							},
+							maxItems: 100,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'POST only: cookies to set on the page, each in Set-Cookie syntax.',
+					examples: [['session=YOUR_SESSION; Path=/; Secure; HttpOnly']],
+					title: 'Set Cookies',
+				},
+				user_agent: {
+					anyOf: [
+						{
+							maxLength: 1024,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'User-Agent sent with the page request.',
+					title: 'User Agent',
+				},
+				inject_page_script: {
+					anyOf: [
+						{
+							items: {
+								maxLength: 8192,
+								minLength: 1,
+								type: 'string',
+							},
+							maxItems: 8,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'POST only: scripts, as source or URLs, to run in the main frame.',
+					title: 'Inject Page Script',
+				},
+				inject_frame_script: {
+					anyOf: [
+						{
+							items: {
+								maxLength: 8192,
+								minLength: 1,
+								type: 'string',
+							},
+							maxItems: 8,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'POST only: scripts, as source or URLs, to run in every frame.',
+					title: 'Inject Frame Script',
+				},
+				page_timeout: {
+					anyOf: [
+						{
+							maximum: 90,
+							minimum: 1,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'Allow 1 to 90 seconds for the page to load. The default is 15 seconds. The request timeout can shorten this window.',
+					examples: [30],
+					title: 'Page Timeout',
+				},
+				locale: {
+					anyOf: [
+						{
+							maxLength: 64,
+							minLength: 2,
+							pattern: '^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Browser locale as a language tag, such as en-US.',
+					examples: ['en-US'],
+					title: 'Locale',
+				},
+				referer: {
+					anyOf: [
+						{
+							maxLength: 8192,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'HTTP(S) URL sent as the Referer.',
+					examples: ['https://example.com'],
+					title: 'Referer',
+				},
+				assert_status_code: {
+					anyOf: [
+						{
+							maximum: 599,
+							minimum: 100,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Expected HTTP status of the page; any other status fails the request.',
+					examples: [200],
+					title: 'Assert Status Code',
+				},
+				viewport: {
+					anyOf: [
+						{
+							$ref: '#/$defs/web_scrape_Viewport',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'POST only: browser viewport size, 1280 x 1280 when omitted.',
+					examples: [
+						{
+							height: 900,
+							width: 1440,
+						},
+					],
+				},
+				robots_txt: {
+					anyOf: [
+						{
+							maxLength: 256,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						"User agent to check against the site's robots.txt; disallowed URLs are rejected.",
+					examples: ['MyBot'],
+					title: 'Robots Txt',
+				},
+				respond_timing: {
+					anyOf: [
+						{
+							enum: [
+								'html',
+								'visible-content',
+								'mutation-idle',
+								'resource-idle',
+								'media-idle',
+								'network-idle',
+							],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Page readiness condition to reach before responding.',
+					examples: ['network-idle'],
+					title: 'Respond Timing',
+				},
+				respond_with: {
+					anyOf: [
+						{
+							maxLength: 64,
+							minLength: 3,
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						"Output format: content (main content as Markdown), markdown (whole page), html, text, frontmatter, or a '+' combination such as markdown+frontmatter.",
+					examples: ['markdown', 'markdown+frontmatter'],
+					title: 'Respond With',
+				},
+				with_links_summary: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							const: 'all',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'true, false or all: add a links list to the response.',
+					title: 'With Links Summary',
+				},
+				with_images_summary: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Add an images list to the response.',
+					title: 'With Images Summary',
+				},
+				retain_images: {
+					anyOf: [
+						{
+							enum: ['none', 'all', 'alt'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Images to keep: all (default), alt (alt text only) or none.',
+					examples: ['alt'],
+					title: 'Retain Images',
+				},
+				retain_links: {
+					anyOf: [
+						{
+							enum: ['none', 'all', 'text', 'gpt-oss'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'Links to keep: all (default), text (link text only), none, or gpt-oss (citation format with a links summary).',
+					title: 'Retain Links',
+				},
+				retain_media: {
+					anyOf: [
+						{
+							enum: ['none', 'text', 'link', 'image', 'html'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'How video, audio and embedded video appear: none, text, link (default), image or html.',
+					title: 'Retain Media',
+				},
+				preset: {
+					anyOf: [
+						{
+							enum: ['reader', 'index', 'research', 'agent', 'spider'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Option preset. Fills only the options the request leaves unset.',
+					title: 'Preset',
+				},
+				no_gfm: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							const: 'table',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'true, false or table: disable GitHub-flavored Markdown, or only its tables.',
+					title: 'No Gfm',
+				},
+				target_selector: {
+					anyOf: [
+						{
+							maxLength: 2048,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							items: {
+								maxLength: 2048,
+								minLength: 1,
+								type: 'string',
+							},
+							maxItems: 16,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'CSS selector of the content to extract; POST also accepts a list.',
+					examples: ['article'],
+					title: 'Target Selector',
+				},
+				remove_selector: {
+					anyOf: [
+						{
+							maxLength: 2048,
+							minLength: 1,
+							type: 'string',
+						},
+						{
+							items: {
+								maxLength: 2048,
+								minLength: 1,
+								type: 'string',
+							},
+							maxItems: 16,
+							minItems: 1,
+							type: 'array',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'CSS selector of content to remove before extraction; POST also accepts a list.',
+					examples: ['nav, footer'],
+					title: 'Remove Selector',
+				},
+				keep_img_data_url: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Keep inline data: images in Markdown.',
+					title: 'Keep Img Data Url',
+				},
+				with_iframe: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							const: 'quoted',
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'true, false or quoted: include iframe content before extraction.',
+					title: 'With Iframe',
+				},
+				with_shadow_dom: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Include open shadow DOM content before extraction.',
+					title: 'With Shadow Dom',
+				},
+				with_redirect_chain: {
+					anyOf: [
+						{
+							type: 'boolean',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Include the redirect chain in redirect_chain, one hop per URL and status.',
+					title: 'With Redirect Chain',
+				},
+				engine: {
+					anyOf: [
+						{
+							enum: ['auto', 'browser', 'curl'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'auto uses a browser only when needed, browser always renders JavaScript, and curl never does.',
+					title: 'Engine',
+				},
+				token_budget: {
+					anyOf: [
+						{
+							maximum: 10000000,
+							minimum: 1,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Reject the page when its token count exceeds this budget.',
+					title: 'Token Budget',
+				},
+				markdown: {
+					anyOf: [
+						{
+							$ref: '#/$defs/web_scrape_MarkdownOptions',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'POST only. Markdown formatting options.',
+					examples: [
+						{
+							link_style: 'referenced',
+						},
+					],
+				},
+				markdown_chunking: {
+					anyOf: [
+						{
+							enum: [
+								'true',
+								'h1',
+								'h2',
+								'h3',
+								'h4',
+								'h5',
+								'structured',
+								's1',
+								's2',
+								's3',
+								's4',
+								's5',
+							],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'true, h1-h5, structured or s1-s5: split the Markdown and return chunks.',
+					title: 'Markdown Chunking',
+				},
+				max_tokens: {
+					anyOf: [
+						{
+							maximum: 10000000,
+							minimum: 500,
+							type: 'integer',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description: 'Trim content to this many tokens.',
+					title: 'Max Tokens',
+				},
+				base: {
+					anyOf: [
+						{
+							enum: ['initial', 'final'],
+							type: 'string',
+						},
+						{
+							type: 'null',
+						},
+					],
+					default: null,
+					description:
+						'Resolve relative links against the requested URL (initial, default) or the final URL after redirects (final).',
+					title: 'Base',
+				},
+			},
+			required: ['url'],
+			title: 'Request',
+			type: 'object',
+			$defs: {
+				web_scrape_MarkdownOptions: {
+					additionalProperties: false,
+					properties: {
+						heading_style: {
+							anyOf: [
+								{
+									enum: ['setext', 'atx'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Markdown heading style: setext (underlined) or atx (# prefixed).',
+							title: 'Heading Style',
+						},
+						hr: {
+							anyOf: [
+								{
+									maxLength: 128,
+									minLength: 1,
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Markdown used for horizontal rules, 1-128 characters.',
+							title: 'Hr',
+						},
+						bullet_list_marker: {
+							anyOf: [
+								{
+									enum: ['-', '+', '*'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Marker for bulleted list items.',
+							title: 'Bullet List Marker',
+						},
+						em_delimiter: {
+							anyOf: [
+								{
+									enum: ['_', '*'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Delimiter for emphasis.',
+							title: 'Em Delimiter',
+						},
+						strong_delimiter: {
+							anyOf: [
+								{
+									enum: ['__', '**'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Delimiter for strong emphasis.',
+							title: 'Strong Delimiter',
+						},
+						link_style: {
+							anyOf: [
+								{
+									enum: ['inlined', 'referenced', 'discarded'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description:
+								'How links are written: inlined, referenced (reference-style) or discarded.',
+							title: 'Link Style',
+						},
+						link_reference_style: {
+							anyOf: [
+								{
+									enum: ['full', 'collapsed', 'shortcut', 'discarded'],
+									type: 'string',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Reference format when link_style is referenced.',
+							title: 'Link Reference Style',
+						},
+					},
+					title: 'MarkdownOptions',
+					type: 'object',
+				},
+				web_scrape_Viewport: {
+					additionalProperties: false,
+					properties: {
+						width: {
+							description: 'Viewport width in CSS pixels, 1-4,096. Required.',
+							maximum: 4096,
+							minimum: 1,
+							title: 'Width',
+							type: 'integer',
+						},
+						height: {
+							description: 'Viewport height in CSS pixels, 1-4,096. Required.',
+							maximum: 4096,
+							minimum: 1,
+							title: 'Height',
+							type: 'integer',
+						},
+						device_scale_factor: {
+							anyOf: [
+								{
+									exclusiveMinimum: 0,
+									maximum: 4,
+									type: 'number',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Device pixel ratio, greater than 0 and at most 4.',
+							title: 'Device Scale Factor',
+						},
+						is_mobile: {
+							anyOf: [
+								{
+									type: 'boolean',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Emulate a mobile device.',
+							title: 'Is Mobile',
+						},
+						is_landscape: {
+							anyOf: [
+								{
+									type: 'boolean',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Use landscape orientation.',
+							title: 'Is Landscape',
+						},
+						has_touch: {
+							anyOf: [
+								{
+									type: 'boolean',
+								},
+								{
+									type: 'null',
+								},
+							],
+							default: null,
+							description: 'Emulate touch support.',
+							title: 'Has Touch',
+						},
+					},
+					required: ['width', 'height'],
+					title: 'Viewport',
+					type: 'object',
+				},
+			},
 		},
 	},
 ];

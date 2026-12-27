@@ -147,13 +147,13 @@ export const SUMMARIES: Record<string, Summarize> = {
 		const more = typeof pagination.next_page_token === 'string' ? '; more pages available' : '';
 		return `Google Reviews${name}: ${reviews} reviews${more}.`;
 	},
-	web_fetch: (payload) => {
+	web_scrape: (payload) => {
 		const title = typeof payload.title === 'string' && payload.title ? ` "${payload.title}"` : '';
 		const status =
 			typeof payload.status_code === 'number' ? `, site status ${payload.status_code}` : '';
 		const size =
 			typeof payload.content === 'string' ? `, ${payload.content.length} characters` : '';
-		return `Fetched${title}${status}${size}.`;
+		return `Scraped${title}${status}${size}.`;
 	},
 	google_jobs: summarizeCount('Google Jobs', 'jobs_results', 'jobs'),
 	google_images: summarizeCount('Google Images', 'images_results', 'images'),
@@ -341,5 +341,9 @@ export function summarize(
 	payload: Payload,
 	args: Record<string, unknown>,
 ): string {
-	return (SUMMARIES[name] ?? summarizeGroups(title))(payload, args);
+	// web_fetch is web_scrape's previous name, which the API still answers a lookup for.
+	return (SUMMARIES[name === 'web_fetch' ? 'web_scrape' : name] ?? summarizeGroups(title))(
+		payload,
+		args,
+	);
 }

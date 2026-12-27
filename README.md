@@ -1,6 +1,6 @@
 # Litescrape MCP Server
 
-Google Search, Bing, DuckDuckGo and Google Maps results for any MCP client, free and without an API key. Add a key for the rest of the Litescrape catalog (Google AI Mode, AI Overview, Shopping and Reviews, plus Brave, Yandex, Baidu, Naver, Yahoo, YouTube, app stores, Amazon, eBay and other retailers, Zillow and other real-estate sites, job boards, TikTok, Instagram, X, Facebook and web page capture) and to lift every limit.
+Google Search, Bing, DuckDuckGo and Google Maps results, and any public web page as Markdown, for any MCP client, free and without an API key. Add a key for the rest of the Litescrape catalog (Google AI Mode, AI Overview, Shopping and Reviews, plus Brave, Yandex, Baidu, Naver, Yahoo, YouTube, app stores, Amazon, eBay and other retailers, Zillow and other real-estate sites, job boards, TikTok, Instagram, X, Facebook and web page screenshots) and to lift every limit.
 
 Results come straight from each site's own pages as structured JSON, through the [Litescrape API](https://litescrape.com). Links are real destinations, never redirects, and nothing is cached: every call runs fresh.
 
@@ -61,12 +61,13 @@ claude mcp add --transport http litescrape https://mcp.litescrape.com/mcp
 | `bing_search`       | Bing organic results, answer boxes, Knowledge Graph, Copilot answer and more                                                             | 50                                 |
 | `duckduckgo_search` | DuckDuckGo organic results with region, safety and date filters                                                                          | 50                                 |
 | `google_maps`       | Google Maps places (name, address, rating, hours, phone, website, coordinates) or one exact place                                        | 50                                 |
+| `web_scrape`        | One public web page as Markdown, HTML or text                                                                                            | 50                                 |
 
-One call runs at a time per network, and failed calls never count. When a limit is reached, the tool result says so and tells the model exactly how to add a key, so the agent can relay it to you.
+One call runs at a time per network, and failed calls never count. `web_scrape` needs a key for `set_cookies`, `user_agent` and injected scripts, and its free calls also have shared limits: one busy site or network can be asked to wait. When a limit is reached, the tool result says so and tells the model exactly how to add a key, so the agent can relay it to you.
 
 ## Add an API key
 
-A key unlocks every other tool (`google_ai_mode`, `google_ai_overview`, `google_shopping`, `google_reviews`, `web_fetch` and [the rest of the catalog](#more-tools-with-a-key)), removes the daily limits and allows concurrent calls. Get one at [litescrape.com](https://litescrape.com), then set `LITESCRAPE_API_KEY` in the server's environment:
+A key unlocks every other tool (`google_ai_mode`, `google_ai_overview`, `google_shopping`, `google_reviews`, `web_screenshot` and [the rest of the catalog](#more-tools-with-a-key)), removes the daily limits and allows concurrent calls. Get one at [litescrape.com](https://litescrape.com), then set `LITESCRAPE_API_KEY` in the server's environment:
 
 ```json
 {
@@ -88,7 +89,7 @@ With the hosted endpoint: `claude mcp add --transport http litescrape https://mc
 
 ## Tools
 
-The server lists only the free tools, plus two that reach the rest of the catalog, so every session starts with a small tool list (about 5K tokens) whether or not it has a key:
+The server lists only the free tools, plus two that reach the rest of the catalog, so every session starts with a small tool list (about 8K tokens) whether or not it has a key:
 
 | Tool                | Key needed | What it does                                                                                                                                      |
 | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -96,6 +97,7 @@ The server lists only the free tools, plus two that reach the rest of the catalo
 | `bing_search`       | No         | Bing web search                                                                                                                                   |
 | `duckduckgo_search` | No         | DuckDuckGo web search                                                                                                                             |
 | `google_maps`       | No         | Google Maps places, or one exact place                                                                                                            |
+| `web_scrape`        | No         | One public web page as Markdown, HTML or text                                                                                                     |
 | `find_tools`        | No         | Finds the Litescrape tools for a task described in plain language (`q`), best matches first with their input schemas, or fetches tools by `names` |
 | `call_tool`         | Depends    | Runs a tool from `find_tools` by `name` with its `arguments`; works without a key only for the free tools                                         |
 
@@ -115,7 +117,7 @@ Every other Litescrape endpoint is reachable through `find_tools` and `call_tool
 | Jobs                    | `google_jobs`, `indeed_search`, `glassdoor_search`, `ashby_search`, `ziprecruiter_search`, `levels_search`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Real estate             | `zillow_search`, `zillow_property`, `zillow_locations`, `redfin_search`, `redfin_property`, `realtor_search`, `realtor_property`, `apartments_search`, `apartments_property`, `homes_search`, `homes_property`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Social media            | TikTok: `tiktok_profile`, `tiktok_video`, `tiktok_transcript`, `tiktok_search_suggestions`, `tiktok_user_live`, `tiktok_live`, `tiktok_song`, `tiktok_profile_videos`, `tiktok_comments`, `tiktok_comment_replies`, `tiktok_following`, `tiktok_followers`, `tiktok_search_keyword`, `tiktok_search_top`, `tiktok_search_hashtag`, `tiktok_song_videos`, `tiktok_trending_feed`, `tiktok_collection_videos`. Instagram: `instagram_profile`, `instagram_posts`, `instagram_post`, `instagram_profile_post_count`, `instagram_embed`, `instagram_search_popular`. X: `x_profile`, `x_post`, `x_user_posts`, `x_community`, `x_community_posts`. Facebook: `facebook_search_pages`, `facebook_search_profiles`, `facebook_hashtag_posts`, `facebook_post`, `facebook_page_posts`, `facebook_marketplace_browse`, `facebook_reel` |
-| Web                     | `web_fetch` (one page as Markdown, HTML or text), `web_screenshot`: a base64 PNG of one page, optionally the full page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Web                     | `web_screenshot`: a base64 PNG of one page, optionally the full page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Parameter names and accepted values follow the [Litescrape API reference](https://litescrape.com/docs).
 
