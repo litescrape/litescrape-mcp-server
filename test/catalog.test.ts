@@ -125,7 +125,7 @@ const API_ROUTES = [
 	'/walmart/search',
 	'/wayfair/product',
 	'/wayfair/search',
-	'/web/fetch',
+	'/web/scrape',
 	'/web/screenshot',
 	'/wholefoods/product',
 	'/wholefoods/search',
@@ -161,6 +161,7 @@ describe('catalog', () => {
 			'duckduckgo_search',
 			'google_maps',
 			'google_search',
+			'web_scrape',
 		]);
 		for (const tool of ALWAYS_ON) {
 			expect(tool.keyless).toBe(true);

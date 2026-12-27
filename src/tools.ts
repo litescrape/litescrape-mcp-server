@@ -55,7 +55,7 @@ export const FIND_TOOLS: Tool = {
 	title: 'Find Litescrape tools',
 	description:
 		'Find the Litescrape tools for a task beyond the ones listed here: AI answers, maps details ' +
-		'and reviews, app stores, retailers, real estate, jobs, social media, web pages and more. ' +
+		'and reviews, app stores, retailers, real estate, jobs, social media, screenshots and more. ' +
 		'Describe the task in q to get the best matches first, or pass names to fetch specific ' +
 		'tools. Each tool comes with its description and whether it works without an API key; ' +
 		'best matches and named tools also carry their input schema. Run one with call_tool.',

@@ -143,6 +143,28 @@ describe('createServer', () => {
 		expect(request?.headers.Authorization).toBeUndefined();
 	});
 
+	it('scrapes a page without a key, by a listed name or the previous one', async () => {
+		const page = { url: 'https://example.com/', title: 'Example', content: '# Example' };
+		const headers = { 'x-litescrape-keyless-limit': '50', 'x-litescrape-keyless-remaining': '49' };
+		const previous = tool('web_fetch', '/api/web/scrape', { keyless: true });
+		const { call, text, recorded } = connected({
+			responses: [[200, page, headers], lookup(previous), [200, page, headers]],
+		});
+		for (const name of ['web_scrape', 'web_fetch']) {
+			const result = await call(name, { url: 'https://example.com/' });
+			expect(result.isError).toBeFalsy();
+			expect(text(result).split('\n\n')[0]).toBe(
+				'Scraped "Example", 9 characters. ' +
+					`Free allowance: 49 of 50 ${name} calls left today (no API key set).`,
+			);
+		}
+		expect(recorded.map((request) => request.url.pathname)).toEqual([
+			'/api/web/scrape',
+			'/api/tools',
+			'/api/web/scrape',
+		]);
+	});
+
 	it('keeps only the requested result groups plus search_metadata', async () => {
 		const payload = {
 			search_metadata: { id: 'abc' },
@@ -209,7 +231,7 @@ describe('createServer', () => {
 		for (const [name, path] of [
 			['google_ai_mode', '/api/google/ai-mode'],
 			['amazon_product', '/api/amazon/product'],
-			['web_fetch', '/api/web/fetch'],
+			['web_screenshot', '/api/web/screenshot'],
 		] as const) {
 			const { call, text, recorded } = connected({ responses: [lookup(tool(name, path))] });
 			const result = await call('call_tool', { name, arguments: { q: 'x' } });
@@ -384,7 +406,7 @@ describe('createServer', () => {
 		});
 		expect(result.isError).toBeFalsy();
 		expect(text(result).split('\n\n')[0]).toBe(
-			'Fetched "Example Domain", site status 200, 16 characters.',
+			'Scraped "Example Domain", site status 200, 16 characters.',
 		);
 		expect(recorded[1]?.url.pathname).toBe('/api/web/fetch');
 		expect(recorded[1]?.url.searchParams.get('target_selector')).toBe('main');

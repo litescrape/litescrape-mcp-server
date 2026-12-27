@@ -21,9 +21,9 @@ ${ACCOUNT_FIX}`
 
 export function instructions(keyed: boolean): string {
 	const catalog =
-		'Only the free search tools are listed. More than 130 other Litescrape tools (AI answers, ' +
+		'Only the free tools are listed. More than 130 other Litescrape tools (AI answers, ' +
 		'maps details and reviews, app stores, retailers, real estate, jobs, social media, web ' +
-		'pages and more) are found with find_tools: describe the task and it returns the best ' +
+		'screenshots and more) are found with find_tools: describe the task and it returns the best ' +
 		'matches with their input schemas, then run one with call_tool. Identifiers from one ' +
 		'result, such as a place, product or user ID, feed the matching detail tool. ';
 	const shared =
@@ -43,8 +43,9 @@ export function instructions(keyed: boolean): string {
 	}
 	return (
 		'This session has no Litescrape API key. google_search (25 calls), bing_search (50), ' +
-		'google_maps (50) and duckduckgo_search (50) are free per network per UTC day, one call ' +
-		'at a time; failed calls do not count. ' +
+		'google_maps (50), duckduckgo_search (50) and web_scrape (50, one public page as Markdown, ' +
+		'HTML or text) are free per network per UTC day, one call at a time; failed calls do not ' +
+		'count. web_scrape needs a key for set_cookies, user_agent and injected scripts. ' +
 		catalog +
 		'Found tools marked keyless false need an API key, which also lifts every limit: get one ' +
 		`at ${KEY_URL} and set LITESCRAPE_API_KEY in this server's environment. ` +

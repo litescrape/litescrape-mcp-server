@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] - Unreleased
+
+### Added
+
+- `web_scrape` (one public web page as Markdown, HTML or text) is listed and
+  works without an API key: 50 calls per network per UTC day. `set_cookies`,
+  `user_agent`, `inject_page_script` and `inject_frame_script` still need a key.
+
+### Changed
+
+- `web_fetch` is now `web_scrape`, following the API's rename. The old name
+  still works.
+
 ## [0.5.1] - 2026-12-23
 
 Maintenance release. No functional changes.
